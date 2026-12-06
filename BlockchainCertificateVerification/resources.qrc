@@ -1,0 +1,10 @@
+<RCC>
+  <qresource prefix="/branding">
+    <file alias="icon.png">Assets/icon.png</file>
+    <file alias="icon.svg">Assets/icon.svg</file>
+    <file alias="logo-white.png">Assets/logo-white.png</file>
+    <file alias="logo-white.svg">Assets/logo-white.svg</file>
+    <file alias="logo.png">Assets/logo.png</file>
+    <file alias="logo.svg">Assets/logo.svg</file>
+  </qresource>
+</RCC>
