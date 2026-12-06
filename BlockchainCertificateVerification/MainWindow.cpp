@@ -4,6 +4,10 @@
 #include <QIcon>
 #include <QSize>
 #include <QPixmap>
+#include <QSizePolicy>
+#include <QScreen>
+#include <QApplication>
+#include <QRect>
 #include "MainWindow.h"
 
 // Constructor
@@ -16,13 +20,30 @@ MainWindow::MainWindow(bool isAdmin, QWidget* parent) : QMainWindow(parent)
 
     setWindowTitle("CertiChain - Certificate Verification System");
 
-    resize(1280, 800);
-    setMinimumSize(1000, 650);
+    // Adaptive Window Dimensions
+
+    QScreen* screen = QApplication::primaryScreen();
+
+    QRect availableGeometry = screen->availableGeometry();
+
+    int windowWidth = qMin(1280, availableGeometry.width() - 40);
+    int windowHeight = qMin(800, availableGeometry.height() - 40);
+
+    setMinimumSize(qMin(900, windowWidth), qMin(550, windowHeight));
+
+    // Initialize Interface
 
     setupInterface();
     applyStyles();
     connectNavigation();
     applyAccessControl();
+
+    // Resize and Center Window
+
+    resize(windowWidth, windowHeight);
+    move(availableGeometry.center() - rect().center());
+
+    // Initialize Backend
 
     if (!manager.initialize())
     {
@@ -33,6 +54,7 @@ MainWindow::MainWindow(bool isAdmin, QWidget* parent) : QMainWindow(parent)
         recordsButton->setEnabled(false);
         blockchainButton->setEnabled(false);
         systemCheckButton->setEnabled(false);
+        tamperButton->setEnabled(false);
     }
 
     refreshDashboard();
@@ -85,7 +107,7 @@ QPushButton* MainWindow::createNavigationButton(QString text)
     QPushButton* button = new QPushButton(text);
 
     button->setObjectName("navigationButton");
-    button->setFixedHeight(46);
+    button->setFixedHeight(40);
     button->setIconSize(QSize(18, 18));
     button->setCursor(Qt::PointingHandCursor);
     button->setCheckable(true);
@@ -99,9 +121,9 @@ void MainWindow::setupSidebar()
 {
     QVBoxLayout* sidebarLayout = new QVBoxLayout(sidebar);
 
-    sidebarLayout->setContentsMargins(18, 30, 18, 20);
+    sidebarLayout->setContentsMargins(16, 20, 16, 15);
 
-    sidebarLayout->setSpacing(8);
+    sidebarLayout->setSpacing(6);
 
     // CertiChain Branding
 
@@ -173,6 +195,12 @@ void MainWindow::setupSidebar()
 
     systemCheckButton = createNavigationButton("System Check");
 
+    tamperButton = createNavigationButton("Tampering Demonstration");
+
+    tamperButton->setIcon(style()->standardIcon(QStyle::SP_MessageBoxWarning));
+
+    tamperButton->setToolTip("Simulate certificate modifications and detect hash mismatches");
+
     logoutButton = createNavigationButton("Logout");
 
     logoutButton->setCheckable(false);
@@ -194,6 +222,7 @@ void MainWindow::setupSidebar()
     navigationGroup->addButton(blockchainButton);
 
     navigationGroup->addButton(systemCheckButton);
+    navigationGroup->addButton(tamperButton);
 
     // Navigation Icons
 
@@ -222,6 +251,8 @@ void MainWindow::setupSidebar()
     sidebarLayout->addWidget(blockchainButton);
 
     sidebarLayout->addWidget(systemCheckButton);
+
+    sidebarLayout->addWidget(tamperButton);
 
     sidebarLayout->addStretch();
 
@@ -394,6 +425,8 @@ void MainWindow::setupPages()
 
     systemCheckPage = createSystemCheckPage();
 
+    tamperPage = createTamperPage();
+
     stackedWidget->addWidget(dashboardPage);
 
     stackedWidget->addWidget(issuePage);
@@ -405,6 +438,8 @@ void MainWindow::setupPages()
     stackedWidget->addWidget(blockchainPage);
 
     stackedWidget->addWidget(systemCheckPage);
+
+    stackedWidget->addWidget(tamperPage);
 
     stackedWidget->setCurrentWidget(dashboardPage);
 }
@@ -446,6 +481,11 @@ void MainWindow::connectNavigation()
         {
             stackedWidget->setCurrentWidget(systemCheckPage);
             runSystemCheck();
+        });
+
+    connect(tamperButton, &QPushButton::clicked, this, [this]()
+        {
+            stackedWidget->setCurrentWidget(tamperPage);
         });
 
     connect(logoutButton, &QPushButton::clicked, this, &MainWindow::logout);
@@ -913,6 +953,23 @@ QToolTip
     padding: 8px;
     border-radius: 6px;
     font-size: 12px;
+}
+
+QScrollArea#pageScrollArea
+{
+    background-color: #F8FAFC;
+    border: none;
+}
+
+QWidget#scrollContent
+{
+    background-color: #F8FAFC;
+}
+
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical
+{
+    background-color: #F1F5F9;
 }
 
     )");
@@ -1710,9 +1767,26 @@ QWidget* MainWindow::createSystemCheckPage()
 {
     QWidget* page = new QWidget();
 
-    QVBoxLayout* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(35, 35, 35, 35);
-    layout->setSpacing(20);
+    QVBoxLayout* pageLayout = new QVBoxLayout(page);
+    pageLayout->setContentsMargins(0, 0, 0, 0);
+    pageLayout->setSpacing(0);
+
+    QScrollArea* scrollArea = new QScrollArea();
+    scrollArea->setObjectName("pageScrollArea");
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+
+    QWidget* contentWidget = new QWidget();
+    contentWidget->setObjectName("scrollContent");
+
+    QVBoxLayout* layout = new QVBoxLayout(contentWidget);
+    layout->setContentsMargins(30, 30, 30, 30);
+    layout->setSpacing(18);
+
+    scrollArea->setWidget(contentWidget);
+
+    pageLayout->addWidget(scrollArea);
 
     QLabel* title = new QLabel("System Check");
     title->setObjectName("pageTitle");
@@ -1753,6 +1827,8 @@ QWidget* MainWindow::createSystemCheckPage()
     // Diagnostic Table
 
     systemCheckTable = new QTableWidget();
+    systemCheckTable->setMinimumHeight(400);
+    systemCheckTable->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     systemCheckTable->setObjectName("recordsTable");
 
     systemCheckTable->setColumnCount(3);
@@ -1763,7 +1839,7 @@ QWidget* MainWindow::createSystemCheckPage()
     systemCheckTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
 
     systemCheckTable->verticalHeader()->setVisible(false);
-    systemCheckTable->verticalHeader()->setDefaultSectionSize(65);
+    systemCheckTable->verticalHeader()->setDefaultSectionSize(45);
 
     systemCheckTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     systemCheckTable->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -1772,7 +1848,6 @@ QWidget* MainWindow::createSystemCheckPage()
     systemCheckTable->setWordWrap(true);
 
     layout->addWidget(systemCheckTable, 1);
-    layout->addWidget(createTamperCard());
 
     connect(runSystemCheckButton, &QPushButton::clicked, this, &MainWindow::runSystemCheck);
 
@@ -1917,6 +1992,16 @@ void MainWindow::runSystemCheck()
     }
 
     systemCheckTable->resizeRowsToContents();
+    systemCheckTable->scrollToTop();
+
+    int tableHeight = systemCheckTable->horizontalHeader()->height() + 10;
+
+    for (int row = 0; row < systemCheckTable->rowCount(); row++)
+    {
+        tableHeight += systemCheckTable->rowHeight(row);
+    }
+
+    systemCheckTable->setMinimumHeight(qMax(400, tableHeight));
 }
 
 // Create Tampering Demonstration Card
@@ -2076,6 +2161,7 @@ void MainWindow::applyAccessControl()
         recordsButton->setVisible(true);
         blockchainButton->setVisible(true);
         systemCheckButton->setVisible(true);
+        tamperButton->setVisible(true);
     }
     else
     {
@@ -2090,6 +2176,7 @@ void MainWindow::applyAccessControl()
 
         submitCertificateButton->setEnabled(false);
         simulateTamperButton->setEnabled(false);
+        tamperButton->setVisible(false);
     }
 }
 
@@ -2275,4 +2362,75 @@ void MainWindow::logout()
 bool MainWindow::isLogoutRequested() const
 {
     return logoutRequested;
+}
+
+// Create Tampering Demonstration Page
+
+QWidget* MainWindow::createTamperPage()
+{
+    QWidget* page = new QWidget();
+
+    QVBoxLayout* pageLayout = new QVBoxLayout(page);
+    pageLayout->setContentsMargins(0, 0, 0, 0);
+
+    QScrollArea* scrollArea = new QScrollArea();
+    scrollArea->setObjectName("pageScrollArea");
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+
+    QWidget* contentWidget = new QWidget();
+    contentWidget->setObjectName("scrollContent");
+
+    QVBoxLayout* layout = new QVBoxLayout(contentWidget);
+    layout->setContentsMargins(30, 30, 30, 30);
+    layout->setSpacing(20);
+
+    // Page Heading
+
+    QLabel* title = new QLabel("Tampering Demonstration");
+    title->setObjectName("pageTitle");
+    title->setWordWrap(true);
+
+    QLabel* description = new QLabel("Demonstrate how cryptographic hashing detects unauthorized modifications to certificate information.");
+    description->setObjectName("pageDescription");
+    description->setWordWrap(true);
+
+    layout->addWidget(title);
+    layout->addWidget(description);
+
+    // Existing Tampering Simulator
+
+    layout->addWidget(createTamperCard());
+
+    // Educational Information Card
+
+    QFrame* informationCard = new QFrame();
+    informationCard->setObjectName("informationCard");
+
+    QVBoxLayout* informationLayout = new QVBoxLayout(informationCard);
+    informationLayout->setContentsMargins(25, 25, 25, 25);
+    informationLayout->setSpacing(12);
+
+    QLabel* informationTitle = new QLabel("How Tamper Detection Works");
+    informationTitle->setObjectName("sectionTitle");
+
+    QLabel* informationText = new QLabel("When certificate information is modified, its SHA-256 hash changes. Comparing the modified hash with the original registered hash allows CertiChain to detect inconsistencies in the certificate data.");
+    informationText->setObjectName("pageDescription");
+    informationText->setWordWrap(true);
+
+    QLabel* safetyText = new QLabel("This demonstration uses a temporary certificate object. No database records or blockchain blocks are modified.");
+    safetyText->setWordWrap(true);
+    safetyText->setStyleSheet("color: #15803D; font-weight: bold;");
+
+    informationLayout->addWidget(informationTitle);
+    informationLayout->addWidget(informationText);
+    informationLayout->addWidget(safetyText);
+
+    layout->addWidget(informationCard);
+    layout->addStretch();
+
+    scrollArea->setWidget(contentWidget);
+    pageLayout->addWidget(scrollArea);
+
+    return page;
 }

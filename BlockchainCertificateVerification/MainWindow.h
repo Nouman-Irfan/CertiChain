@@ -191,6 +191,13 @@ private:
 
     void logout();
 
+    // Tampering Demonstration Page
+
+    QPushButton* tamperButton;
+    QWidget* tamperPage;
+
+    QWidget* createTamperPage();
+
 public:
 
     MainWindow(bool isAdmin, QWidget* parent = nullptr);
