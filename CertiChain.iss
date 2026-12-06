@@ -1,5 +1,5 @@
 #define MyAppName "CertiChain"
-#define MyAppVersion "1.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "CertiChain"
 #define MyAppExeName "BlockchainCertificateVerification.exe"
 #define SourcePath "x64\Release"
@@ -15,7 +15,7 @@ DefaultGroupName=CertiChain
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=Output
-OutputBaseFilename=CertiChain_Setup_v1.0
+OutputBaseFilename=CertiChain_Setup_v1.0.1
 SetupIconFile={#AssetsPath}\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2

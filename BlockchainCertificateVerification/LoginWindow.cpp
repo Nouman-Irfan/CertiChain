@@ -132,7 +132,7 @@ void LoginWindow::setupInterface()
 
     // Footer
 
-    QLabel* versionLabel = new QLabel("CertiChain v1.0");
+    QLabel* versionLabel = new QLabel("CertiChain v1.0.1");
     versionLabel->setObjectName("versionLabel");
     versionLabel->setAlignment(Qt::AlignCenter);
 

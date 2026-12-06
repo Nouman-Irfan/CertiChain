@@ -11,7 +11,7 @@ int main(int argc, char* argv[])
     // Application Branding
 
     a.setApplicationName("CertiChain");
-    a.setApplicationVersion("1.0.0");
+    a.setApplicationVersion("1.0.1");
     a.setWindowIcon(QIcon(":/branding/icon.png"));
 
     a.setQuitOnLastWindowClosed(false);
